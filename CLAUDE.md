@@ -35,6 +35,7 @@ npx vitest run tests/listPages.test.jsx -t "Skills"   # one file / one test name
 - `src/main.jsx`: Redux `Provider` + `RouterProvider`. `src/routes/Routes.jsx`: every page lives under `/`, wrapped in `ProtectedPage`; `/login` is public.
 - `ProtectedPage` (`src/routes/ProtectedRoute.jsx`) only checks that `localStorage["prd-token"]` decodes as a JWT (no signature, expiry or role check; real auth would have to be on the server).
 - `App.jsx` renders `MainLayout` (antd `Layout` + side `Menu` of `NavLink`s + `<Outlet/>`).
+- **Auth token:** `Login` saves the JWT as `localStorage["prd-token"]`; `ProtectedPage` checks it and `baseApi` sends it as `Authorization: Bearer ...` on every request. pp_server answers 401 to any POST/PATCH/DELETE without it.
 - **Data:** RTK Query. `src/redux/api/baseApi.js` holds the base URL and tag types; each `*Api.js` file calls `baseApi.injectEndpoints` and exports hooks. Queries `providesTags` and mutations `invalidatesTags` one tag per resource, so a save refetches its list.
 - **Base URL is hard-coded** to `https://portfolio-project-server.vercel.app`: `npm run dev` reads and writes production data. There is no env var for it yet.
 - **List pages** (`src/pages/{Education,Experience,Skills,Projects}.jsx`) are near-copies: a list of cards from GET, an antd `Modal` + `Form` shared by add (POST) and edit (PATCH `{ id, body }`), and a delete button (DELETE `id`). Success is reported with `window.alert`.
@@ -43,9 +44,8 @@ npx vitest run tests/listPages.test.jsx -t "Skills"   # one file / one test name
 
 ## Known bugs (pinned by tests)
 
-- **Token key mismatch:** `Login` saves `prd-token`, `baseApi` sends `localStorage["token"]`, so no request carries the JWT. Harmless only because no pp_server route checks auth yet; fix this before adding auth there.
 - A malformed `prd-token` crashes `ProtectedPage` (`jwtDecode` throws) instead of redirecting to `/login`.
 - On a failed login `Login` reads `loggedIn.data.token` with `data` undefined and throws; the user sees nothing. (Not pinned: it surfaces as an unhandled rejection.)
-- List pages' edit branch checks `if (updated)` (always truthy), so a failed PATCH still alerts success and closes the modal.
+- List pages' edit branch checks `if (updated)` (always truthy), so a failed PATCH still alerts success and closes the modal. Since pp_server requires auth, a rejected edit (401) also shows as a success.
 - `About` crashes when the server has no document yet (`data: null` -> `data?.data.birthDate`).
 - Experience `end_date` comes back from the server as an array (`["Present"]`, see pp_server), which `moment` turns into "Invalid date" in the edit form. (Not pinned yet.)
