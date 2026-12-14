@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist'] },
+  { ignores: ['dist', 'coverage'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
@@ -35,5 +35,11 @@ export default [
         { allowConstantExport: true },
       ],
     },
+  },
+  {
+    // Test helpers export functions from .jsx files; Fast Refresh doesn't apply to them.
+    files: ['tests/**/*.{js,jsx}', 'vitest.config.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 ]
