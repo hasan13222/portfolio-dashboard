@@ -28,6 +28,5 @@ Admin dashboard (CMS) for editing a separate portfolio backend. React 18 + Vite,
 - Login stores the JWT in `localStorage["prd-token"]`. `ProtectedRoute.jsx` only checks that the token decodes (no expiry check, no logout).
 
 ## Known bugs (don't copy these patterns; fix only when asked)
-- `baseApi.prepareHeaders` reads `localStorage.getItem("token")` instead of `"prd-token"`, so the Authorization header is never sent.
 - `aboutApi.js` uses the tag `"about"`, which is missing from `tagTypes`.
 - `Login.jsx` reads `loggedIn.data.token` before checking that `data` exists, so a failed login throws.

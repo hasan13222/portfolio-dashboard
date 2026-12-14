@@ -5,7 +5,7 @@ export const baseApi = createApi({
   baseQuery: fetchBaseQuery({
     baseUrl: "https://portfolio-project-server.vercel.app",
     prepareHeaders: (headers) => {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("prd-token");
 
       // If we have a token set in state, let's assume that we should be passing it.
       if (token) {
