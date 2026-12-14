@@ -114,25 +114,31 @@ describe("login endpoint", () => {
 });
 
 describe("auth header", () => {
-  it("sends localStorage 'token' as a Bearer header", async () => {
-    localStorage.setItem("token", "abc");
-    const calls = record("GET", "/api/education", () => envelope([]));
-    await run(makeStore(), ep.getEducation);
-    expect(calls[0].headers.get("authorization")).toBe("Bearer abc");
-  });
-
   it("sends no header without a token", async () => {
     const calls = record("GET", "/api/education", () => envelope([]));
     await run(makeStore(), ep.getEducation);
     expect(calls[0].headers.get("authorization")).toBeNull();
   });
 
-  // KNOWN BUG: Login saves the token as 'prd-token' but baseApi reads 'token', so no request
-  // is ever authenticated. Harmless today (no server route checks auth); fix both keys together.
-  it.fails("sends the token that Login saved ('prd-token')", async () => {
+  // pp_server requires this header on every POST/PATCH/DELETE.
+  it("sends the token that Login saved ('prd-token') as a Bearer header", async () => {
     localStorage.setItem("prd-token", "abc");
     const calls = record("GET", "/api/education", () => envelope([]));
     await run(makeStore(), ep.getEducation);
     expect(calls[0].headers.get("authorization")).toBe("Bearer abc");
+  });
+
+  it("sends the token on writes too", async () => {
+    localStorage.setItem("prd-token", "abc");
+    const calls = record("DELETE", "/api/education/:id", () => envelope(null));
+    await run(makeStore(), ep.deleteEducation, "1");
+    expect(calls[0].headers.get("authorization")).toBe("Bearer abc");
+  });
+
+  it("ignores the old 'token' key", async () => {
+    localStorage.setItem("token", "stale");
+    const calls = record("GET", "/api/education", () => envelope([]));
+    await run(makeStore(), ep.getEducation);
+    expect(calls[0].headers.get("authorization")).toBeNull();
   });
 });
