@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import Projects from "../../pages/Projects";
-import { API, server } from "../../test/server";
-import { fakeJwt, renderWithProviders } from "../../test/utils";
+import Projects from "../../../pages/Projects";
+import { API, server } from "../../helpers/server";
+import { fakeJwt, renderWithProviders } from "../../helpers/utils";
 
 describe("baseApi auth header", () => {
   function captureAuthHeader() {

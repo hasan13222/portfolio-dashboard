@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import ProtectedPage from "./ProtectedRoute";
-import { fakeJwt } from "../test/utils";
+import ProtectedPage from "../../routes/ProtectedRoute";
+import { fakeJwt } from "../helpers/utils";
 
 function renderAt(path) {
   return render(

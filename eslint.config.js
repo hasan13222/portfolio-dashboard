@@ -37,7 +37,7 @@ export default [
     },
   },
   {
-    files: ['src/test/**', '**/*.test.{js,jsx}'],
+    files: ['src/__tests__/**'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: { 'react-refresh/only-export-components': 'off' },
   },

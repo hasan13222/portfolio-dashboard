@@ -6,9 +6,9 @@ Admin dashboard (CMS) for editing a separate portfolio backend. React 18 + Vite,
 
 ## Verifying changes
 - Run `npm test` (Vitest + React Testing Library, jsdom), `npm run lint`, and `npm run build`.
-- Tests live next to the code as `*.test.jsx`. Render through `renderWithProviders` in `src/test/utils.jsx`, which creates a fresh store per test and wraps it in a MemoryRouter.
-- Mock the API with MSW: ``server.use(http.get(`${API}/api/...`, ...))`` from `src/test/server.js`. Any unmocked request fails the test by design, which keeps tests away from the production API.
-- `src/test/setup.js` stubs `matchMedia`, `getComputedStyle` (for antd) and `window.alert`.
+- All tests live in `src/__tests__/`, mirroring `src/` (e.g. `src/pages/Projects.jsx` → `src/__tests__/pages/Projects.test.jsx`). Never put test files next to source; Vitest only runs `src/__tests__/**/*.test.{js,jsx}`. Render through `renderWithProviders` in `src/__tests__/helpers/utils.jsx`, which creates a fresh store per test and wraps it in a MemoryRouter.
+- Mock the API with MSW: ``server.use(http.get(`${API}/api/...`, ...))`` from `src/__tests__/helpers/server.js`. Any unmocked request fails the test by design, which keeps tests away from the production API.
+- `src/__tests__/helpers/setup.js` stubs `matchMedia`, `getComputedStyle` (for antd) and `window.alert`.
 
 ## Backend: production only
 - `baseUrl` in `src/redux/api/baseApi.js` is hardcoded to the **live production API** (`https://portfolio-project-server.vercel.app`). There is no local backend and no `.env`.

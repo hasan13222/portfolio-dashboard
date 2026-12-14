@@ -18,7 +18,7 @@ Add a new content section named `$ARGUMENTS` (e.g. "certifications"). Use `src/r
    - a list rendered from `data?.data`, keyed by `_id`
 4. **Route**: add `{ path: '/<domain>', element: <Domain/> }` as a child of the protected `/` route in `src/routes/Routes.jsx`.
 5. **Menu**: add an item with the next numeric `key` and a `<NavLink to="/<domain>">` label in `src/components/layout/MainLayout.jsx`.
-6. **Test**: add `src/pages/<Domain>.test.jsx` modeled on `src/pages/Projects.test.jsx`. It should cover listing via a mocked GET and creating via a mocked POST.
+6. **Test**: add `src/__tests__/pages/<Domain>.test.jsx` modeled on `src/__tests__/pages/Projects.test.jsx`. It should cover listing via a mocked GET and creating via a mocked POST.
 7. Run `npm test`, `npm run lint` and `npm run build`.
 
 Use double quotes and semicolons. Do NOT test create/update/delete against the running app: the API is live production data.

@@ -2,7 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { render } from "@testing-library/react";
-import { baseApi } from "../redux/api/baseApi";
+import { baseApi } from "../../redux/api/baseApi";
 
 // Fresh store per test so RTK Query cache never leaks between tests.
 export function renderWithProviders(ui, { route = "/" } = {}) {

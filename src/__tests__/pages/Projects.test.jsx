@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import Projects from "./Projects";
-import { API, server } from "../test/server";
-import { renderWithProviders } from "../test/utils";
+import Projects from "../../pages/Projects";
+import { API, server } from "../helpers/server";
+import { renderWithProviders } from "../helpers/utils";
 
 const project = {
   _id: "p1",
