@@ -1,9 +1,16 @@
-import { Button, Form, Input, Modal } from "antd";
-import { DeleteFilled, EditFilled } from "@ant-design/icons";
+import { Button, Form, Input, Modal, Switch, Tag } from "antd";
+import {
+  ArrowDownOutlined,
+  ArrowUpOutlined,
+  DeleteFilled,
+  EditFilled,
+} from "@ant-design/icons";
 import {
   useCreateProjectsMutation,
   useDeleteProjectsMutation,
-  useGetProjectsQuery,
+  useGetAllProjectsQuery,
+  useReorderProjectsMutation,
+  useToggleProjectActiveMutation,
   useUpdateProjectsMutation,
 } from "../redux/api/projectsApi";
 import { useState } from "react";
@@ -15,10 +22,37 @@ const Projects = () => {
 
   const [form] = Form.useForm();
 
-  const { data: projects } = useGetProjectsQuery();
+  // Every project, hidden ones included; the public site only gets the active ones.
+  const { data: projects, isFetching } = useGetAllProjectsQuery();
   const [addProjects] = useCreateProjectsMutation();
   const [updateProjects] = useUpdateProjectsMutation();
   const [deleteProjects] = useDeleteProjectsMutation();
+  const [toggleProjectActive] = useToggleProjectActiveMutation();
+  const [reorderProjects, { isLoading: isReordering }] =
+    useReorderProjectsMutation();
+  // After a move the list is stale until the refetch lands; block moves until then.
+  const moveLocked = isReordering || isFetching;
+
+  const list = projects?.data ?? [];
+
+  async function toggleActive(item, isActive) {
+    const result = await toggleProjectActive({ id: item._id, isActive });
+    if (result.error) {
+      alert("Could not change the project's visibility");
+    }
+  }
+
+  async function move(index, step) {
+    const target = index + step;
+    // The buttons are disabled at the ends too; this keeps the function safe on its own.
+    if (target < 0 || target >= list.length) return;
+    const ids = list.map((p) => p._id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    const result = await reorderProjects(ids);
+    if (result.error) {
+      alert("Could not reorder the projects");
+    }
+  }
 
   async function onFinish(values) {
     if (editMode) {
@@ -113,33 +147,72 @@ const Projects = () => {
         </Form>
       </Modal>
       <div className="items">
-        {projects?.data?.map((item) => (
-          <div
-            style={{
-              marginBottom: 15,
-              border: "1px solid gainsboro",
-              borderRadius: "5px",
-              padding: "10px",
-            }}
-            key={item._id}
-          >
-            <h2>
-              <img style={{width: '100%',objectFit: 'contain'}} src={item.picture} alt="" />
-              <Button onClick={() => updateHandler(item._id, item)}>
-                <EditFilled />
-              </Button>
-              <Button
-                style={{ color: "red" }}
-                onClick={() => deleteProjects(item._id)}
+        {list.map((item, index) => {
+          const active = item.isActive !== false;
+          return (
+            <div
+              style={{
+                marginBottom: 15,
+                border: "1px solid gainsboro",
+                borderRadius: "5px",
+                padding: "10px",
+                opacity: active ? 1 : 0.55,
+              }}
+              key={item._id}
+              data-testid="project-card"
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  marginBottom: 8,
+                }}
               >
-                <DeleteFilled />
-              </Button>
-            </h2>
-            <p style={{ marginBottom: 8 }}>{item.description}</p>
-            <p>Live Link: {item.live_link}</p>
-            <p>Code Link: {item.code_link}</p>
-          </div>
-        ))}
+                <Button
+                  aria-label="Move up"
+                  icon={<ArrowUpOutlined />}
+                  disabled={index === 0 || moveLocked}
+                  onClick={() => move(index, -1)}
+                />
+                <Button
+                  aria-label="Move down"
+                  icon={<ArrowDownOutlined />}
+                  disabled={index === list.length - 1 || moveLocked}
+                  onClick={() => move(index, 1)}
+                />
+                <Switch
+                  aria-label="Active"
+                  checked={active}
+                  checkedChildren="Active"
+                  unCheckedChildren="Hidden"
+                  onChange={(checked) => toggleActive(item, checked)}
+                />
+                {!active && <Tag>Hidden on site</Tag>}
+                {item.name && <strong>{item.name}</strong>}
+              </div>
+              <h2>
+                <img
+                  style={{ width: "100%", objectFit: "contain" }}
+                  src={item.picture}
+                  alt=""
+                />
+                <Button onClick={() => updateHandler(item._id, item)}>
+                  <EditFilled />
+                </Button>
+                <Button
+                  style={{ color: "red" }}
+                  onClick={() => deleteProjects(item._id)}
+                >
+                  <DeleteFilled />
+                </Button>
+              </h2>
+              <p style={{ marginBottom: 8 }}>{item.description}</p>
+              <p>Live Link: {item.live_link}</p>
+              <p>Code Link: {item.code_link}</p>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

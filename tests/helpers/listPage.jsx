@@ -21,20 +21,22 @@ export const fill = (values) => {
  * - `form`: placeholder -> field name, for every input in the modal.
  * - `editForm`: what the edit form should hold for `item` (by placeholder), when it differs from `item`.
  * - `newValues`: placeholder -> value to type when adding.
+ * - `listPath`: the GET the page lists from, when it isn't `/api/<resource>` (Projects reads `/all`).
  */
-export const describeListPage = ({ Page, resource, noun, addButton, item, shown, form, editForm, newValues }) => {
+export const describeListPage = ({ Page, resource, noun, addButton, item, shown, form, editForm, newValues, listPath }) => {
   const path = `/api/${resource}`;
+  const getPath = listPath ?? path;
   const toBody = (byPlaceholder) =>
     Object.fromEntries(Object.entries(byPlaceholder).map(([ph, v]) => [form[ph], v]));
 
   describe(`${noun} page`, () => {
     const setup = (items = [item]) => {
-      const gets = record("GET", path, () => envelope(items));
+      const gets = record("GET", getPath, () => envelope(items));
       const utils = renderPage(<Page />);
       return { gets, user: userEvent.setup(), ...utils };
     };
 
-    it(`lists the items from GET ${path}`, async () => {
+    it(`lists the items from GET ${getPath}`, async () => {
       setup();
       for (const text of shown) expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
     });

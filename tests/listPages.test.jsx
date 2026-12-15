@@ -43,6 +43,7 @@ describeListPage({
 describeListPage({
   Page: Projects,
   resource: "projects",
+  listPath: "/api/projects/all",
   noun: "Projects",
   addButton: "+ Add Projects",
   item: { _id: "p1", picture: "https://img/p.png", description: "Shop", live_link: "https://live", code_link: "https://code" },
