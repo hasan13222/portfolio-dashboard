@@ -49,3 +49,9 @@ npx vitest run tests/listPages.test.jsx -t "Skills"   # one file / one test name
 - List pages' edit branch checks `if (updated)` (always truthy), so a failed PATCH still alerts success and closes the modal.
 - `About` crashes when the server has no document yet (`data: null` -> `data?.data.birthDate`).
 - Experience `end_date` comes back from the server as an array (`["Present"]`, see pp_server), which `moment` turns into "Invalid date" in the edit form. (Not pinned yet.)
+
+## Git workflow
+
+- **Never commit or push automatically.** Before any `git commit`, `git push` or `gh pr create`, stop, show what will be committed or pushed, and ask the user for explicit consent. Approval for one commit or push does not carry over to the next.
+- **Never merge.** Do not run `git merge`, `gh pr merge`, or any API/MCP call that merges a branch or pull request. The user merges themselves. When work is ready, say so and leave the merge to them.
+- A global PreToolUse hook (`~/.claude/hooks/block-merge.sh`) enforces the no-merge rule, and the user-level `~/.claude/settings.json` requires a permission prompt for `git commit`, `git push` and `gh pr create`.
