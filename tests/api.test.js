@@ -78,6 +78,43 @@ describe.each(listModules)("/api/$name endpoints", ({ name, get, create, update,
   });
 });
 
+describe("projects visibility and order endpoints", () => {
+  const all = [{ _id: "a" }, { _id: "b" }, { _id: "c" }];
+
+  it("getAllProjects GETs /api/projects/all", async () => {
+    const calls = record("GET", "/api/projects/all", () => envelope(all));
+    const res = await run(makeStore(), ep.getAllProjects);
+    expect(calls).toHaveLength(1);
+    expect(res.data.data).toEqual(all);
+  });
+
+  it("toggleProjectActive PATCHes { isActive } to /api/projects/:id and refetches", async () => {
+    const gets = record("GET", "/api/projects/all", () => envelope(all));
+    const calls = record("PATCH", "/api/projects/:id", () => envelope({ _id: "b" }, { statusCode: 200 }));
+
+    const store = makeStore();
+    const sub = store.dispatch(ep.getAllProjects.initiate());
+    await sub;
+    await store.dispatch(ep.toggleProjectActive.initiate({ id: "b", isActive: false }));
+    expect(calls[0]).toMatchObject({ method: "PATCH", url: "/api/projects/b", body: { isActive: false } });
+    await vi.waitFor(() => expect(gets).toHaveLength(2));
+    sub.unsubscribe();
+  });
+
+  it("reorderProjects PATCHes { ids } to /api/projects/reorder and refetches", async () => {
+    const gets = record("GET", "/api/projects/all", () => envelope(all));
+    const calls = record("PATCH", "/api/projects/reorder", () => envelope(all, { statusCode: 200 }));
+
+    const store = makeStore();
+    const sub = store.dispatch(ep.getAllProjects.initiate());
+    await sub;
+    await store.dispatch(ep.reorderProjects.initiate(["c", "a", "b"]));
+    expect(calls[0]).toMatchObject({ method: "PATCH", url: "/api/projects/reorder", body: { ids: ["c", "a", "b"] } });
+    await vi.waitFor(() => expect(gets).toHaveLength(2));
+    sub.unsubscribe();
+  });
+});
+
 describe.each([
   { path: "/api/about/personal-details", get: "getAbout", create: "createAbout" },
   { path: "/api/dashboard/summary", get: "getSummary", create: "createSummary" },
