@@ -122,3 +122,82 @@ describe("Projects page: visibility and order", () => {
     expect(names()).toEqual(["Alpha", "Beta", "Gamma"]);
   });
 });
+
+describe("Projects page: features", () => {
+  const withFeatures = { ...projects[0], features: "Cart_b Stripe payments" };
+  const featureInputs = () => screen.queryAllByPlaceholderText(/^Feature \d+$/);
+  const featureValues = () => featureInputs().map((i) => i.value);
+
+  it("lists a project's features on its card", async () => {
+    setup([withFeatures, projects[1]]);
+    await screen.findByText("Alpha");
+    const list = within(card("Alpha")).getByRole("list", { name: "Features" });
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Cart", "Stripe payments"]);
+    // A project with no features shows no list.
+    expect(within(card("Beta")).queryByRole("list", { name: "Features" })).not.toBeInTheDocument();
+  });
+
+  it("adds a project with features joined by _b in the POST body", async () => {
+    const { user } = setup();
+    const posts = record("POST", "/api/projects", ({ body }) => envelope({ _id: "new", ...body }));
+
+    await user.click(screen.getByRole("button", { name: "+ Add Projects" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(featureInputs()).toHaveLength(0);
+
+    await user.click(within(dialog).getByRole("button", { name: /Add feature/ }));
+    await user.click(within(dialog).getByRole("button", { name: /Add feature/ }));
+    await user.click(within(dialog).getByRole("button", { name: /Add feature/ }));
+    const [first, second] = featureInputs();
+    await user.type(first, "Dark mode");
+    await user.type(second, "Search");
+    // The third stays blank and is dropped.
+
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].body.features).toBe("Dark mode_b Search");
+  });
+
+  it("sends an empty features string when none were added", async () => {
+    const { user } = setup();
+    const posts = record("POST", "/api/projects", ({ body }) => envelope({ _id: "new", ...body }));
+
+    await user.click(screen.getByRole("button", { name: "+ Add Projects" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].body.features).toBe("");
+  });
+
+  it("prefills the edit form with one input per feature and PATCHes the edited list", async () => {
+    const { user } = setup([withFeatures]);
+    const patches = record("PATCH", "/api/projects/:id", () => envelope(withFeatures, { statusCode: 200 }));
+
+    await user.click(await screen.findByRole("button", { name: "edit" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(featureValues()).toEqual(["Cart", "Stripe payments"]);
+
+    await user.click(within(dialog).getByRole("button", { name: "Remove feature 1" }));
+    await user.click(within(dialog).getByRole("button", { name: /Add feature/ }));
+    await user.type(featureInputs()[1], "Admin dashboard");
+    expect(featureValues()).toEqual(["Stripe payments", "Admin dashboard"]);
+
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({ url: "/api/projects/a", body: { features: "Stripe payments_b Admin dashboard" } });
+  });
+
+  it("starts the add form with no features after editing a project that had some", async () => {
+    const { user } = setup([withFeatures]);
+
+    await user.click(await screen.findByRole("button", { name: "edit" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(featureInputs()).toHaveLength(2);
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "+ Add Projects" }));
+    await screen.findByRole("dialog");
+    expect(featureInputs()).toHaveLength(0);
+    expect(screen.getByPlaceholderText("Name")).toHaveValue("");
+  });
+});
