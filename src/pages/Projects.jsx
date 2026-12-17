@@ -4,6 +4,8 @@ import {
   ArrowUpOutlined,
   DeleteFilled,
   EditFilled,
+  MinusCircleOutlined,
+  PlusOutlined,
 } from "@ant-design/icons";
 import {
   useCreateProjectsMutation,
@@ -14,6 +16,7 @@ import {
   useUpdateProjectsMutation,
 } from "../redux/api/projectsApi";
 import { useState } from "react";
+import { toFeatureList, toFeatureString } from "../utils/features";
 
 const Projects = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -54,7 +57,12 @@ const Projects = () => {
     }
   }
 
-  async function onFinish(values) {
+  async function onFinish(formValues) {
+    // The form edits features as a list; the server stores them as one "_b"-separated string.
+    const values = {
+      ...formValues,
+      features: toFeatureString(formValues.features),
+    };
     if (editMode) {
       const updatedProjects = await updateProjects({
         id: editId,
@@ -86,6 +94,7 @@ const Projects = () => {
     setEditId(id);
     form.setFieldsValue({
       ...item,
+      features: toFeatureList(item.features),
     });
     setIsModalOpen(true);
   };
@@ -95,10 +104,12 @@ const Projects = () => {
         onClick={() => {
           setEditMode(false);
           form.setFieldsValue({
+            name: "",
             picture: "",
             description: "",
             live_link: "",
             code_link: "",
+            features: [],
           });
           showModal(true);
         }}
@@ -126,6 +137,9 @@ const Projects = () => {
           }}
           layout="vertical"
         >
+          <Form.Item name="name" label="Name">
+            <Input placeholder="Name" />
+          </Form.Item>
           <Form.Item name="picture" label="Picture">
             <Input placeholder="Picture" />
           </Form.Item>
@@ -139,6 +153,37 @@ const Projects = () => {
             <Input placeholder="Description" />
           </Form.Item>
 
+          <Form.Item label="Features" style={{ gridColumn: "1 / -1" }}>
+            <Form.List name="features">
+              {(fields, { add, remove }) => (
+                <>
+                  {fields.map((field, index) => (
+                    <div
+                      key={field.key}
+                      style={{ display: "flex", gap: 8, marginBottom: 8 }}
+                    >
+                      <Form.Item name={field.name} noStyle>
+                        <Input placeholder={`Feature ${index + 1}`} />
+                      </Form.Item>
+                      <Button
+                        aria-label={`Remove feature ${index + 1}`}
+                        icon={<MinusCircleOutlined />}
+                        onClick={() => remove(field.name)}
+                      />
+                    </div>
+                  ))}
+                  <Button
+                    type="dashed"
+                    icon={<PlusOutlined />}
+                    onClick={() => add("")}
+                  >
+                    Add feature
+                  </Button>
+                </>
+              )}
+            </Form.List>
+          </Form.Item>
+
           <Form.Item>
             <Button htmlType="submit" type="primary">
               Save
@@ -149,6 +194,7 @@ const Projects = () => {
       <div className="items">
         {list.map((item, index) => {
           const active = item.isActive !== false;
+          const features = toFeatureList(item.features);
           return (
             <div
               style={{
@@ -208,6 +254,13 @@ const Projects = () => {
                 </Button>
               </h2>
               <p style={{ marginBottom: 8 }}>{item.description}</p>
+              {features.length > 0 && (
+                <ul aria-label="Features" style={{ marginBottom: 8 }}>
+                  {features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
+                </ul>
+              )}
               <p>Live Link: {item.live_link}</p>
               <p>Code Link: {item.code_link}</p>
             </div>
